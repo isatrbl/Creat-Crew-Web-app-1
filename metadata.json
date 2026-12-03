@@ -1,0 +1,6 @@
+{
+  "name": "Creat Crew",
+  "description": "Coletivo de desenhistas com ferramentas de colaboração em tempo real, portfólio integrado e encontros de desenho.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

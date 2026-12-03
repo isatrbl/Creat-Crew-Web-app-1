@@ -1,0 +1,431 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCrewId(id) {
+      return id is string && id.size() == 9 && id.matches('^CC-[A-Z0-9]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isEmailVerified() && (
+        request.auth.token.email == 'isabellagomesjs@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data) {
+      return data.keys().hasAll(['uid', 'crewId', 'displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'crewId', 'displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidCrewId(data.crewId)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
+        && data.bio is string && data.bio.size() <= 300
+        && data.specialty is string && data.specialty.size() <= 60
+        && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && data.letterboxdUsername is string && data.letterboxdUsername.size() <= 40 && data.letterboxdUsername.matches('^$|^[a-zA-Z0-9_]{1,40}$')
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTopFilm(data) {
+      return data.keys().hasAll(['authorId', 'title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.year is string && data.year.size() <= 10
+        && data.posterUrl is string && data.posterUrl.size() <= 500
+        && (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 5
+        && data.source is string && data.source in ['manual', 'letterboxd']
+        && data.letterboxdUrl is string && data.letterboxdUrl.size() <= 500
+        && data.rank is int && data.rank >= 1 && data.rank <= 6
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'crewId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'crewId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 120
+        && isValidCrewId(data.crewId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMeetup(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'title', 'content', 'imageUrl', 'eventDate', 'location', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'title', 'content', 'imageUrl', 'eventDate', 'location', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && data.title is string && data.title.size() <= 100
+        && data.content is string && data.content.size() <= 1500
+        && data.imageUrl is string && data.imageUrl.size() <= 500
+        && data.eventDate is string && data.eventDate.size() <= 60
+        && data.location is string && data.location.size() <= 120
+        && (data.content.size() > 0 || data.imageUrl.size() > 0)
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArtwork(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'title', 'description', 'medium', 'mediaType', 'mediaUrl', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'title', 'description', 'medium', 'mediaType', 'mediaUrl', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && isValidCrewId(data.authorCrewId)
+        && data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 500
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.description is string && data.description.size() <= 500
+        && data.medium is string && data.medium.size() <= 50
+        && data.mediaType is string && data.mediaType in ['image', 'video']
+        && data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 500
+        && data.likesCount is int && data.likesCount >= 0
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['userId', 'artworkId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'artworkId', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.artworkId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFilmReview(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'authorLetterboxd', 'filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'source', 'letterboxdUrl', 'watchedDate', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'authorLetterboxd', 'filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'source', 'letterboxdUrl', 'watchedDate', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
+        && isValidCrewId(data.authorCrewId)
+        && data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 500
+        && data.authorLetterboxd is string && data.authorLetterboxd.size() <= 40
+        && data.filmTitle is string && data.filmTitle.size() >= 1 && data.filmTitle.size() <= 120
+        && data.filmYear is string && data.filmYear.size() <= 10
+        && (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 5
+        && data.reviewText is string && data.reviewText.size() >= 1 && data.reviewText.size() <= 2000
+        && data.posterUrl is string && data.posterUrl.size() <= 500
+        && data.source is string && data.source in ['manual', 'letterboxd']
+        && data.letterboxdUrl is string && data.letterboxdUrl.size() <= 500
+        && data.watchedDate is string && data.watchedDate.size() <= 30
+        && data.likesCount is int && data.likesCount >= 0
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFilmLike(data) {
+      return data.keys().hasAll(['userId', 'reviewId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'reviewId', 'createdAt'])
+        && isValidId(data.userId)
+        && isValidId(data.reviewId)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Public Artist Profiles (Zero PII)
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && (existing().isPublic == true || isOwner(userId) || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isEmailVerified() && isValidId(userId) && isValidProfile(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().crewId == existing().crewId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'updatedAt'])
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // Profile Top Films Subcollection
+      match /topFilms/{filmId} {
+        allow get: if isValidId(userId) && isValidId(filmId) && (existing().isPublic == true || isOwner(userId) || isAdmin());
+        allow list: if existing().isPublic == true;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(filmId)
+          && isValidTopFilm(incoming())
+          && incoming().authorId == userId
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/profiles/$(userId));
+        allow update: if (
+          isEmailVerified() && isValidId(userId) && isValidId(filmId) && isValidTopFilm(incoming()) && (
+            isAdmin() ||
+            (
+              isOwner(userId)
+              && incoming().authorId == existing().authorId
+              && incoming().createdAt == existing().createdAt
+              && incoming().updatedAt == request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'updatedAt'])
+            )
+          )
+        );
+        allow delete: if isValidId(userId) && isValidId(filmId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Private User PII (Email)
+    match /usersPrivate/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isEmailVerified() && isValidId(userId) && isValidUserPrivate(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().crewId == existing().crewId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isOwner(userId) && request.auth.token.email == 'isabellagomesjs@gmail.com'));
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().uid == userId && incoming().createdAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Collective Drawing Meetups (Home Page Admin Posts)
+    match /meetups/{meetupId} {
+      allow get: if isValidId(meetupId) && (existing().isPublic == true || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isAdmin()
+        && isValidId(meetupId)
+        && isValidMeetup(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if (
+        isAdmin()
+        && isValidId(meetupId)
+        && isValidMeetup(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'imageUrl', 'eventDate', 'location', 'updatedAt'])
+      );
+      allow delete: if isAdmin() && isValidId(meetupId);
+    }
+
+    // Portfolio Artworks (Images & Short Videos)
+    match /artworks/{artworkId} {
+      allow get: if isValidId(artworkId) && (existing().isPublic == true || isOwner(existing().authorId) || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isEmailVerified()
+        && isValidId(artworkId)
+        && isValidArtwork(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+      allow update: if (
+        isEmailVerified() && isValidId(artworkId) && isValidArtwork(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(existing().authorId)
+            && incoming().authorId == existing().authorId
+            && incoming().authorCrewId == existing().authorCrewId
+            && incoming().mediaType == existing().mediaType
+            && incoming().mediaUrl == existing().mediaUrl
+            && incoming().likesCount == existing().likesCount
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'medium', 'authorName', 'authorAvatarUrl', 'updatedAt'])
+          ) ||
+          (
+            incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().likesCount == existing().likesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/artworks/$(artworkId)/likes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/artworks/$(artworkId)/likes/$(request.auth.uid))
+          ) ||
+          (
+            incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && existing().likesCount >= 1
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && exists(/databases/$(database)/documents/artworks/$(artworkId)/likes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/artworks/$(artworkId)/likes/$(request.auth.uid))
+          )
+        )
+      );
+      allow delete: if isValidId(artworkId) && (isOwner(existing().authorId) || isAdmin());
+
+      match /likes/{userId} {
+        allow get: if isValidId(artworkId) && isValidId(userId) && isSignedIn() && userId == request.auth.uid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(artworkId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && isValidLike(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().artworkId == artworkId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/artworks/$(artworkId))
+          && getAfter(/databases/$(database)/documents/artworks/$(artworkId)).data.likesCount == get(/databases/$(database)/documents/artworks/$(artworkId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isEmailVerified()
+          && isValidId(artworkId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && exists(/databases/$(database)/documents/artworks/$(artworkId))
+          && getAfter(/databases/$(database)/documents/artworks/$(artworkId)).data.likesCount == get(/databases/$(database)/documents/artworks/$(artworkId)).data.likesCount - 1;
+      }
+    }
+
+    // Cinema Group Film Reviews & Letterboxd Reshares
+    match /filmReviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().isPublic == true || isOwner(existing().authorId) || isAdmin());
+      allow list: if existing().isPublic == true;
+      allow create: if isEmailVerified()
+        && isValidId(reviewId)
+        && isValidFilmReview(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid));
+      allow update: if (
+        isEmailVerified() && isValidId(reviewId) && isValidFilmReview(incoming()) && (
+          isAdmin() ||
+          (
+            isOwner(existing().authorId)
+            && incoming().authorId == existing().authorId
+            && incoming().authorCrewId == existing().authorCrewId
+            && incoming().likesCount == existing().likesCount
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'authorName', 'authorAvatarUrl', 'authorLetterboxd', 'updatedAt'])
+          ) ||
+          (
+            incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().likesCount == existing().likesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/filmReviews/$(reviewId)/filmLikes/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/filmReviews/$(reviewId)/filmLikes/$(request.auth.uid))
+          ) ||
+          (
+            incoming().authorId == existing().authorId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && existing().likesCount >= 1
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && exists(/databases/$(database)/documents/filmReviews/$(reviewId)/filmLikes/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/filmReviews/$(reviewId)/filmLikes/$(request.auth.uid))
+          )
+        )
+      );
+      allow delete: if isValidId(reviewId) && (isOwner(existing().authorId) || isAdmin());
+
+      match /filmLikes/{userId} {
+        allow get: if isValidId(reviewId) && isValidId(userId) && isSignedIn() && userId == request.auth.uid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isEmailVerified()
+          && isValidId(reviewId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && isValidFilmLike(incoming())
+          && incoming().userId == request.auth.uid
+          && incoming().reviewId == reviewId
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/filmReviews/$(reviewId))
+          && getAfter(/databases/$(database)/documents/filmReviews/$(reviewId)).data.likesCount == get(/databases/$(database)/documents/filmReviews/$(reviewId)).data.likesCount + 1;
+        allow update: if false;
+        allow delete: if isEmailVerified()
+          && isValidId(reviewId)
+          && isValidId(userId)
+          && userId == request.auth.uid
+          && exists(/databases/$(database)/documents/filmReviews/$(reviewId))
+          && getAfter(/databases/$(database)/documents/filmReviews/$(reviewId)).data.likesCount == get(/databases/$(database)/documents/filmReviews/$(reviewId)).data.likesCount - 1;
+      }
+    }
+
+    // CollectionGroup query support for user's own likes
+    match /{path=**}/likes/{userId} {
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /{path=**}/filmLikes/{userId} {
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}

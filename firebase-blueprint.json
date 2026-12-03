@@ -1,0 +1,513 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Public artist portfolio profile without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "crewId": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^CC-[A-Z0-9]{6}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "specialty": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "letterboxdUsername": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^$|^[a-zA-Z0-9_]{1,40}$"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "crewId",
+        "displayName",
+        "bio",
+        "specialty",
+        "avatarUrl",
+        "letterboxdUsername",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TopFilm": {
+      "title": "TopFilm",
+      "description": "Favorite film listed on an artist profile, chosen manually or imported from Letterboxd.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "letterboxd"]
+        },
+        "letterboxdUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "title",
+        "year",
+        "posterUrl",
+        "rating",
+        "source",
+        "letterboxdUrl",
+        "rank",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account metadata and PII (email).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "crewId": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^CC-[A-Z0-9]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "crewId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Creat Crew collective administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "createdAt"
+      ]
+    },
+    "Meetup": {
+      "title": "Meetup",
+      "description": "Collective drawing meetup announcement posted by admin on the home page.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "title",
+        "content",
+        "imageUrl",
+        "eventDate",
+        "location",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Artwork": {
+      "title": "Artwork",
+      "description": "Portfolio drawing image or short video posted by an artist.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorCrewId": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^CC-[A-Z0-9]{6}$"
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "medium": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "mediaUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorCrewId",
+        "authorAvatarUrl",
+        "title",
+        "description",
+        "medium",
+        "mediaType",
+        "mediaUrl",
+        "likesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ArtworkLike": {
+      "title": "ArtworkLike",
+      "description": "Atomic like record for an artwork by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "artworkId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "artworkId",
+        "createdAt"
+      ]
+    },
+    "FilmReview": {
+      "title": "FilmReview",
+      "description": "Film review or Letterboxd reshare posted by a collective member in the Cinema group.",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorCrewId": {
+          "type": "string",
+          "maxLength": 12,
+          "pattern": "^CC-[A-Z0-9]{6}$"
+        },
+        "authorAvatarUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authorLetterboxd": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "filmTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "filmYear": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "posterUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "letterboxd"]
+        },
+        "letterboxdUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "watchedDate": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorCrewId",
+        "authorAvatarUrl",
+        "authorLetterboxd",
+        "filmTitle",
+        "filmYear",
+        "rating",
+        "reviewText",
+        "posterUrl",
+        "source",
+        "letterboxdUrl",
+        "watchedDate",
+        "likesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FilmLike": {
+      "title": "FilmLike",
+      "description": "Atomic like record for a film review by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reviewId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "reviewId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Public artist profiles visible in the Creat Crew directory and portfolio."
+    },
+    "/profiles/{userId}/topFilms/{filmId}": {
+      "schema": { "$ref": "#/entities/TopFilm" },
+      "description": "Favorite films showcased on an artist profile (manual or imported from Letterboxd)."
+    },
+    "/usersPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private PII records (email) restricted to the owning user and admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of collective administrators."
+    },
+    "/meetups/{meetupId}": {
+      "schema": { "$ref": "#/entities/Meetup" },
+      "description": "Drawing meetup announcements displayed on the home screen."
+    },
+    "/artworks/{artworkId}": {
+      "schema": { "$ref": "#/entities/Artwork" },
+      "description": "Portfolio drawings and short videos shared by artists."
+    },
+    "/artworks/{artworkId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ArtworkLike" },
+      "description": "Individual user likes atomically coupled with Artwork.likesCount."
+    },
+    "/filmReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/FilmReview" },
+      "description": "Film reviews and Letterboxd reshares shared in the Cinema group."
+    },
+    "/filmReviews/{reviewId}/filmLikes/{userId}": {
+      "schema": { "$ref": "#/entities/FilmLike" },
+      "description": "Individual user likes atomically coupled with FilmReview.likesCount."
+    }
+  }
+}
