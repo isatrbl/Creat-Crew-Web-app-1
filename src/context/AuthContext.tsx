@@ -46,6 +46,7 @@ interface AuthContextValue {
     bio: string;
     specialty: string;
     avatarUrl: string;
+    avatarPublicId?: string;
     letterboxdUsername?: string;
   }) => Promise<void>;
 }
@@ -123,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               bio: 'Membro do coletivo de desenho Creat Crew.',
               specialty: 'Ilustração & Sketchbook',
               avatarUrl,
+              avatarPublicId: '',
               letterboxdUsername: '',
               isPublic: true,
               createdAt: serverTimestamp(),
@@ -253,11 +255,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     bio: string;
     specialty: string;
     avatarUrl: string;
+    avatarPublicId?: string;
     letterboxdUsername?: string;
   }) => {
     if (!user) throw new Error('Usuário não autenticado.');
     const clean = validateProfileInput({
       ...input,
+      avatarPublicId:
+        input.avatarPublicId !== undefined
+          ? input.avatarPublicId
+          : profile?.avatarPublicId || '',
       letterboxdUsername:
         input.letterboxdUsername !== undefined
           ? input.letterboxdUsername
@@ -270,6 +277,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         bio: clean.bio,
         specialty: clean.specialty,
         avatarUrl: clean.avatarUrl,
+        avatarPublicId: clean.avatarPublicId,
         letterboxdUsername: clean.letterboxdUsername,
         updatedAt: serverTimestamp(),
       });

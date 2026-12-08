@@ -24,7 +24,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { addTopFilm, removeTopFilm } from '../services/firestoreService';
 import { fetchLetterboxdFeed } from '../services/letterboxdService';
-import { uploadMediaFile } from '../services/mediaService';
+import { MAX_IMAGE_BYTES, uploadMediaFile } from '../services/mediaService';
 import type { AppView, ArtistProfile, ArtworkPost, LetterboxdFeedItem, TopFilm } from '../types';
 import { PROFILE_LIMITS, TOP_FILM_LIMITS } from '../utils/validation';
 import { ArtworkGrid } from './ArtworkGrid';
@@ -223,6 +223,7 @@ export function ProfileView({
   const [specialty, setSpecialty] = useState('');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarPublicId, setAvatarPublicId] = useState('');
   const [letterboxdUsername, setLetterboxdUsername] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -237,6 +238,7 @@ export function ProfileView({
   const [filmYear, setFilmYear] = useState('');
   const [filmRating, setFilmRating] = useState(5);
   const [filmPosterUrl, setFilmPosterUrl] = useState('');
+  const [filmPosterPublicId, setFilmPosterPublicId] = useState('');
   const [uploadingPoster, setUploadingPoster] = useState(false);
   const [savingTopFilm, setSavingTopFilm] = useState(false);
   const [topFilmError, setTopFilmError] = useState<string | null>(null);
@@ -253,6 +255,7 @@ export function ProfileView({
       setSpecialty(viewedProfile.specialty);
       setBio(viewedProfile.bio);
       setAvatarUrl(viewedProfile.avatarUrl);
+      setAvatarPublicId(viewedProfile.avatarPublicId || '');
       setLetterboxdUsername(viewedProfile.letterboxdUsername || '');
       setLbQueryUser(viewedProfile.letterboxdUsername || '');
     }
@@ -501,17 +504,23 @@ export function ProfileView({
       setErrorMessage('Selecione uma imagem JPG, PNG ou WEBP para o avatar.');
       return;
     }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrorMessage('Imagens devem ter no máximo 10 MB.');
+      return;
+    }
     setUploadingAvatar(true);
     setErrorMessage(null);
     try {
       const uploaded = await uploadMediaFile(file, file.name);
-      setAvatarUrl(uploaded.url);
+      setAvatarUrl(uploaded.secure_url);
+      setAvatarPublicId(uploaded.public_id);
       if (!editing) {
         await updateArtistProfile({
           displayName: viewedProfile.displayName,
           bio: viewedProfile.bio,
           specialty: viewedProfile.specialty,
-          avatarUrl: uploaded.url,
+          avatarUrl: uploaded.secure_url,
+          avatarPublicId: uploaded.public_id,
           letterboxdUsername: viewedProfile.letterboxdUsername || '',
         });
         setStatusMessage('Foto de perfil atualizada.');
@@ -534,6 +543,7 @@ export function ProfileView({
         bio,
         specialty,
         avatarUrl,
+        avatarPublicId,
         letterboxdUsername,
       });
       setEditing(false);
@@ -599,11 +609,16 @@ export function ProfileView({
       setTopFilmError('Envie uma imagem JPG, PNG ou WEBP para o pôster.');
       return;
     }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setTopFilmError('Imagens devem ter no máximo 10 MB.');
+      return;
+    }
     setUploadingPoster(true);
     setTopFilmError(null);
     try {
       const uploaded = await uploadMediaFile(file, file.name);
-      setFilmPosterUrl(uploaded.url);
+      setFilmPosterUrl(uploaded.secure_url);
+      setFilmPosterPublicId(uploaded.public_id);
     } catch (err) {
       setTopFilmError(err instanceof Error ? err.message : 'Erro ao enviar pôster.');
     } finally {
@@ -625,6 +640,7 @@ export function ProfileView({
         title: filmTitle,
         year: filmYear,
         posterUrl: filmPosterUrl,
+        posterPublicId: filmPosterPublicId,
         rating: filmRating,
         source: 'manual',
         letterboxdUrl: '',
@@ -634,6 +650,7 @@ export function ProfileView({
       setFilmYear('');
       setFilmRating(5);
       setFilmPosterUrl('');
+      setFilmPosterPublicId('');
       setTopFilmModalOpen(false);
     } catch (err) {
       setTopFilmError(err instanceof Error ? err.message : 'Erro ao salvar filme.');
@@ -1363,7 +1380,10 @@ export function ProfileView({
                     {filmPosterUrl && (
                       <button
                         type="button"
-                        onClick={() => setFilmPosterUrl('')}
+                        onClick={() => {
+                          setFilmPosterUrl('');
+                          setFilmPosterPublicId('');
+                        }}
                         className="text-xs text-[#1E3A8A] dark:text-[#7AA2FF] hover:text-[#D62822] dark:hover:text-[#FF6B63]"
                       >
                         Remover

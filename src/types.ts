@@ -9,6 +9,7 @@ export interface ArtistProfile {
   bio: string;
   specialty: string;
   avatarUrl: string;
+  avatarPublicId?: string;
   letterboxdUsername?: string;
   isPublic: boolean;
   createdAt?: Timestamp;
@@ -21,6 +22,7 @@ export interface TopFilm {
   title: string;
   year: string;
   posterUrl: string;
+  posterPublicId?: string;
   rating: number;
   source: 'manual' | 'letterboxd';
   letterboxdUrl: string;
@@ -42,6 +44,7 @@ export interface FilmReview {
   rating: number;
   reviewText: string;
   posterUrl: string;
+  posterPublicId?: string;
   source: 'manual' | 'letterboxd';
   letterboxdUrl: string;
   watchedDate: string;
@@ -79,6 +82,7 @@ export interface MeetupPost {
   title: string;
   content: string;
   imageUrl: string;
+  imagePublicId?: string;
   eventDate: string;
   location: string;
   isPublic: boolean;
@@ -98,6 +102,7 @@ export interface ArtworkPost {
   medium: string;
   mediaType: 'image' | 'video';
   mediaUrl: string;
+  mediaPublicId?: string;
   likesCount: number;
   isPublic: boolean;
   createdAt?: Timestamp;

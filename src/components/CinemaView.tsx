@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { createFilmReview, deleteFilmReview } from '../services/firestoreService';
 import { fetchLetterboxdFeed } from '../services/letterboxdService';
-import { uploadMediaFile } from '../services/mediaService';
+import { MAX_IMAGE_BYTES, uploadMediaFile } from '../services/mediaService';
 import type { FilmReview, LetterboxdFeedItem } from '../types';
 import { FILM_REVIEW_LIMITS } from '../utils/validation';
 import { formatStarsText, StarRatingInput } from './StarRating';
@@ -73,6 +73,7 @@ export function CinemaView({
   const [rating, setRating] = useState(4);
   const [reviewText, setReviewText] = useState('');
   const [posterUrl, setPosterUrl] = useState('');
+  const [posterPublicId, setPosterPublicId] = useState('');
   const [letterboxdUrl, setLetterboxdUrl] = useState('');
   const [watchedDate, setWatchedDate] = useState('');
   const [source, setSource] = useState<'manual' | 'letterboxd'>('manual');
@@ -147,6 +148,7 @@ export function CinemaView({
     setRating(item.rating);
     setReviewText(item.reviewText);
     setPosterUrl(item.posterUrl);
+    setPosterPublicId('');
     setLetterboxdUrl(item.link);
     setWatchedDate(item.watchedDate);
     setSource('letterboxd');
@@ -160,11 +162,16 @@ export function CinemaView({
       setFormError('Envie uma imagem JPG, PNG ou WEBP para o pôster.');
       return;
     }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFormError('Imagens devem ter no máximo 10 MB.');
+      return;
+    }
     setUploadingPoster(true);
     setFormError(null);
     try {
       const uploaded = await uploadMediaFile(file, file.name);
-      setPosterUrl(uploaded.url);
+      setPosterUrl(uploaded.secure_url);
+      setPosterPublicId(uploaded.public_id);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Falha ao enviar pôster.');
     } finally {
@@ -187,6 +194,7 @@ export function CinemaView({
         rating,
         reviewText,
         posterUrl,
+        posterPublicId,
         source,
         letterboxdUrl,
         watchedDate,
@@ -197,6 +205,7 @@ export function CinemaView({
       setRating(4);
       setReviewText('');
       setPosterUrl('');
+      setPosterPublicId('');
       setLetterboxdUrl('');
       setWatchedDate('');
       setSource('manual');
@@ -650,7 +659,10 @@ export function CinemaView({
                   {posterUrl && (
                     <button
                       type="button"
-                      onClick={() => setPosterUrl('')}
+                      onClick={() => {
+                        setPosterUrl('');
+                        setPosterPublicId('');
+                      }}
                       className="text-xs text-[#1E3A8A] dark:text-[#7AA2FF] hover:text-[#D62822] dark:hover:text-[#FF6B63]"
                     >
                       Remover pôster

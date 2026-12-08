@@ -1,7 +1,9 @@
+import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { v2 as cloudinary } from 'cloudinary';
 import express from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -51,15 +53,19 @@ interface StudioRoom {
   clients: Map<WebSocket, ConnectedClient>;
 }
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const ROOT_DIR = process.cwd();
-const UPLOADS_DIR = path.resolve(ROOT_DIR, 'uploads');
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024; // 20 MB
+
+if (process.env.CLOUDINARY_URL?.trim()) {
+  cloudinary.config({ secure: true });
+}
 
 // Load Firebase projectId for ID token verification (no IAM required)
-let firebaseProjectId = '';
+let firebaseProjectId = process.env.FIREBASE_PROJECT_ID?.trim() || '';
 const configPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
-if (fs.existsSync(configPath)) {
+if (!firebaseProjectId && fs.existsSync(configPath)) {
   try {
     const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as FirebaseAppletConfig;
     if (raw.projectId && raw.projectId !== 'remixed-project-id') {
@@ -105,7 +111,7 @@ const ALLOWED_MIME_EXTENSIONS: Record<string, { ext: string; mediaType: 'image' 
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 },
+  limits: { fileSize: MAX_VIDEO_BYTES },
 });
 
 const rooms = new Map<string, StudioRoom>();
@@ -247,6 +253,7 @@ function parseLetterboxdRss(xml: string): ParsedLetterboxdItem[] {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   // Health endpoint
@@ -305,58 +312,127 @@ async function startServer() {
     }
   });
 
-  // Authenticated media upload (images & short videos)
-  app.post('/api/media/upload', upload.single('file'), async (req, res) => {
-    try {
+  // Authenticated media upload to Cloudinary (images <= 10 MB, short videos <= 20 MB)
+  app.post(
+    '/api/media/upload',
+    async (req, res, next) => {
       const decoded = await verifyBearerToken(req.headers.authorization);
       if (!decoded) {
         res.status(401).json({ error: 'Autenticação necessária com e-mail verificado.' });
         return;
       }
-      if (!req.file) {
-        res.status(400).json({ error: 'Nenhum arquivo enviado.' });
-        return;
-      }
-
-      const spec = ALLOWED_MIME_EXTENSIONS[req.file.mimetype];
-      if (!spec) {
-        res.status(400).json({ error: 'Formato não suportado. Envie JPG, PNG, WEBP, GIF, MP4 ou WEBM.' });
-        return;
-      }
-
-      const filename = `${crypto.randomUUID()}${spec.ext}`;
-      const targetPath = path.resolve(UPLOADS_DIR, filename);
-      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
-        res.status(400).json({ error: 'Caminho inválido.' });
-        return;
-      }
-
-      await fs.promises.writeFile(targetPath, req.file.buffer);
-      res.status(201).json({
-        url: `/uploads/${filename}`,
-        mediaType: spec.mediaType,
+      res.locals.authUser = decoded;
+      next();
+    },
+    (req, res, next) => {
+      upload.single('file')(req, res, (err: unknown) => {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            res.status(413).json({
+              error: 'Arquivo excede o limite máximo (10 MB para imagens e 20 MB para vídeos).',
+            });
+            return;
+          }
+          res.status(400).json({ error: 'Erro ao processar o arquivo enviado.' });
+          return;
+        }
+        if (err) {
+          res.status(400).json({ error: 'Não foi possível ler o arquivo enviado.' });
+          return;
+        }
+        next();
       });
-    } catch (err) {
-      console.error('Upload error:', err);
-      res.status(500).json({ error: 'Erro ao salvar o arquivo.' });
-    }
-  });
+    },
+    async (req, res) => {
+      try {
+        if (!process.env.CLOUDINARY_URL?.trim()) {
+          res.status(503).json({ error: 'Serviço de upload Cloudinary não configurado no servidor.' });
+          return;
+        }
 
-  // Safe static serving for uploaded images/videos
-  app.get('/uploads/:filename', (req, res) => {
-    const safeName = path.basename(req.params.filename || '');
-    const resolved = path.resolve(UPLOADS_DIR, safeName);
-    if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
-      res.status(404).json({ error: 'Arquivo não encontrado.' });
-      return;
-    }
-    res.sendFile(resolved);
-  });
+        if (!req.file) {
+          res.status(400).json({ error: 'Nenhum arquivo enviado.' });
+          return;
+        }
+
+        const spec = ALLOWED_MIME_EXTENSIONS[req.file.mimetype];
+        if (!spec) {
+          res.status(400).json({
+            error: 'Formato não suportado. Envie JPG, PNG, WEBP, GIF, MP4, WEBM ou MOV.',
+          });
+          return;
+        }
+
+        if (spec.mediaType === 'image' && req.file.size > MAX_IMAGE_BYTES) {
+          res.status(413).json({ error: 'Imagens devem ter no máximo 10 MB.' });
+          return;
+        }
+        if (spec.mediaType === 'video' && req.file.size > MAX_VIDEO_BYTES) {
+          res.status(413).json({ error: 'Vídeos devem ter no máximo 20 MB.' });
+          return;
+        }
+
+        const fileBuffer = req.file.buffer;
+        const uploaded = await new Promise<{ secure_url: string; public_id: string }>(
+          (resolve, reject) => {
+            const stream = cloudinary.uploader.upload_stream(
+              {
+                resource_type: 'auto',
+                folder: 'creat-crew',
+              },
+              (error, result) => {
+                if (error || !result?.secure_url || !result?.public_id) {
+                  reject(error || new Error('Resposta inválida do Cloudinary.'));
+                  return;
+                }
+                resolve({
+                  secure_url: result.secure_url,
+                  public_id: result.public_id,
+                });
+              },
+            );
+            stream.end(fileBuffer);
+          },
+        );
+
+        res.status(201).json({
+          url: uploaded.secure_url,
+          secure_url: uploaded.secure_url,
+          public_id: uploaded.public_id,
+          mediaType: spec.mediaType,
+        });
+      } catch (err) {
+        console.error('Cloudinary upload error:', err);
+        res.status(500).json({ error: 'Erro ao enviar o arquivo para o Cloudinary.' });
+      }
+    },
+  );
 
   const server = http.createServer(app);
 
-  // WebSocket Server for Real-Time Drawing Collaboration
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  // WebSocket Server for Real-Time Drawing Collaboration (noServer to avoid aborting Vite dev upgrades)
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (request, socket, head) => {
+    const requestUrl = request.url || '/';
+    let pathname = '/';
+    try {
+      pathname = new URL(requestUrl, 'http://localhost').pathname;
+    } catch {
+      pathname = requestUrl.split('?')[0] || '/';
+    }
+
+    if (pathname === '/ws') {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+      return;
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      socket.destroy();
+    }
+  });
 
   wss.on('connection', (ws) => {
     let currentRoom: StudioRoom | null = null;
@@ -585,9 +661,19 @@ async function startServer() {
     });
   });
 
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Rota de API não encontrada.' });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: {
+          server,
+          path: '/vite-hmr',
+        },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -600,7 +686,7 @@ async function startServer() {
   }
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Creat Crew server listening on http://localhost:${PORT}`);
+    console.log(`Creat Crew server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

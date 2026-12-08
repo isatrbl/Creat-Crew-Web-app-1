@@ -2,7 +2,7 @@ import { Upload, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { createArtworkPost } from '../services/firestoreService';
-import { uploadMediaFile } from '../services/mediaService';
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, uploadMediaFile } from '../services/mediaService';
 import { ARTWORK_LIMITS } from '../utils/validation';
 
 interface PublishArtworkModalProps {
@@ -59,13 +59,17 @@ export function PublishArtworkModal({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
     if (!selected) return;
-    if (selected.size > 15 * 1024 * 1024) {
-      setError('O arquivo deve ter no máximo 15 MB.');
+    const isVideo = selected.type.startsWith('video/');
+    if (isVideo && selected.size > MAX_VIDEO_BYTES) {
+      setError('Vídeos devem ter no máximo 20 MB.');
+      return;
+    }
+    if (!isVideo && selected.size > MAX_IMAGE_BYTES) {
+      setError('Imagens devem ter no máximo 10 MB.');
       return;
     }
     setError(null);
     setFile(selected);
-    const isVideo = selected.type.startsWith('video/');
     setPreviewType(isVideo ? 'video' : 'image');
     if (isVideo && medium !== 'Animação / Vídeo Curto') {
       setMedium('Animação / Vídeo Curto');
@@ -98,7 +102,8 @@ export function PublishArtworkModal({
         title,
         description,
         medium,
-        mediaUrl: uploaded.url,
+        mediaUrl: uploaded.secure_url,
+        mediaPublicId: uploaded.public_id,
         mediaType: uploaded.mediaType,
       });
       onPublished?.();
@@ -147,7 +152,9 @@ export function PublishArtworkModal({
               <span className="block text-sm font-semibold text-[#221C18] dark:text-[#F4EFE6]">
                 {file ? file.name : 'Selecionar imagem ou vídeo curto'}
               </span>
-              <span className="block text-xs text-[#685D53] dark:text-[#A89F93] mt-1">Tamanho máximo de 15 MB</span>
+              <span className="block text-xs text-[#685D53] dark:text-[#A89F93] mt-1">
+                Máximo: 10 MB (imagens) ou 20 MB (vídeos)
+              </span>
             </label>
           )}
 

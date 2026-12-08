@@ -32,6 +32,10 @@
           "type": "string",
           "maxLength": 500
         },
+        "avatarPublicId": {
+          "type": "string",
+          "maxLength": 255
+        },
         "letterboxdUsername": {
           "type": "string",
           "maxLength": 40,
@@ -84,6 +88,10 @@
         "posterUrl": {
           "type": "string",
           "maxLength": 500
+        },
+        "posterPublicId": {
+          "type": "string",
+          "maxLength": 255
         },
         "rating": {
           "type": "number"
@@ -213,6 +221,10 @@
           "type": "string",
           "maxLength": 500
         },
+        "imagePublicId": {
+          "type": "string",
+          "maxLength": 255
+        },
         "eventDate": {
           "type": "string",
           "maxLength": 60
@@ -291,6 +303,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500
+        },
+        "mediaPublicId": {
+          "type": "string",
+          "maxLength": 255
         },
         "likesCount": {
           "type": "integer"
@@ -397,6 +413,10 @@
         "posterUrl": {
           "type": "string",
           "maxLength": 500
+        },
+        "posterPublicId": {
+          "type": "string",
+          "maxLength": 255
         },
         "source": {
           "type": "string",

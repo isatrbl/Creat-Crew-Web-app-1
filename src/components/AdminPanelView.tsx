@@ -7,7 +7,7 @@ import {
   deleteMeetupPost,
   updateMeetupPost,
 } from '../services/firestoreService';
-import { uploadMediaFile } from '../services/mediaService';
+import { MAX_IMAGE_BYTES, uploadMediaFile } from '../services/mediaService';
 import { ARCHIVE_ARTWORKS, ARCHIVE_MEETUPS } from '../data/archiveShowcase';
 import type { MeetupPost } from '../types';
 import { MEETUP_LIMITS } from '../utils/validation';
@@ -32,6 +32,7 @@ export function AdminPanelView({
   const [eventDate, setEventDate] = useState('');
   const [location, setLocation] = useState('');
   const [imageUrl, setImageUrl] = useState('');
+  const [imagePublicId, setImagePublicId] = useState('');
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -60,6 +61,7 @@ export function AdminPanelView({
     setEventDate('');
     setLocation('');
     setImageUrl('');
+    setImagePublicId('');
     setError(null);
   };
 
@@ -70,11 +72,16 @@ export function AdminPanelView({
       setError('Envie apenas arquivos de imagem (JPG, PNG, WEBP ou GIF) para o encontro.');
       return;
     }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError('Imagens devem ter no máximo 10 MB.');
+      return;
+    }
     setUploading(true);
     setError(null);
     try {
       const uploaded = await uploadMediaFile(file, file.name);
-      setImageUrl(uploaded.url);
+      setImageUrl(uploaded.secure_url);
+      setImagePublicId(uploaded.public_id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao enviar imagem.');
     } finally {
@@ -88,7 +95,7 @@ export function AdminPanelView({
     setSuccess(null);
     setSubmitting(true);
     try {
-      const payload = { title, content, imageUrl, eventDate, location };
+      const payload = { title, content, imageUrl, imagePublicId, eventDate, location };
       if (editingId) {
         await updateMeetupPost(editingId, payload);
         setSuccess('Post de encontro atualizado na tela inicial.');
@@ -115,6 +122,7 @@ export function AdminPanelView({
     setEventDate(post.eventDate);
     setLocation(post.location);
     setImageUrl(post.imageUrl);
+    setImagePublicId(post.imagePublicId || '');
     setSuccess(null);
     setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -283,7 +291,10 @@ export function AdminPanelView({
               />
               <button
                 type="button"
-                onClick={() => setImageUrl('')}
+                onClick={() => {
+                  setImageUrl('');
+                  setImagePublicId('');
+                }}
                 aria-label="Remover imagem"
                 className="absolute top-3 right-3 p-2 rounded-lg bg-[#1E3A8A]/90 text-white hover:bg-[#D62822] transition-colors"
               >

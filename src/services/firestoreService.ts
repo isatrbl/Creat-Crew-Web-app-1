@@ -158,6 +158,7 @@ export async function createMeetupPost(
     title: string;
     content: string;
     imageUrl: string;
+    imagePublicId?: string;
     eventDate: string;
     location: string;
   },
@@ -172,6 +173,7 @@ export async function createMeetupPost(
       title: clean.title,
       content: clean.content,
       imageUrl: clean.imageUrl,
+      imagePublicId: clean.imagePublicId,
       eventDate: clean.eventDate,
       location: clean.location,
       isPublic: true,
@@ -190,6 +192,7 @@ export async function updateMeetupPost(
     title: string;
     content: string;
     imageUrl: string;
+    imagePublicId?: string;
     eventDate: string;
     location: string;
   },
@@ -201,6 +204,7 @@ export async function updateMeetupPost(
       title: clean.title,
       content: clean.content,
       imageUrl: clean.imageUrl,
+      imagePublicId: clean.imagePublicId,
       eventDate: clean.eventDate,
       location: clean.location,
       updatedAt: serverTimestamp(),
@@ -226,6 +230,7 @@ export async function createArtworkPost(
     description: string;
     medium: string;
     mediaUrl: string;
+    mediaPublicId?: string;
     mediaType: 'image' | 'video';
   },
 ) {
@@ -243,6 +248,7 @@ export async function createArtworkPost(
       medium: clean.medium,
       mediaType: clean.mediaType,
       mediaUrl: clean.mediaUrl,
+      mediaPublicId: clean.mediaPublicId,
       likesCount: 0,
       isPublic: true,
       createdAt: serverTimestamp(),
@@ -330,6 +336,7 @@ export async function createFilmReview(
     rating: number;
     reviewText: string;
     posterUrl: string;
+    posterPublicId?: string;
     source: 'manual' | 'letterboxd';
     letterboxdUrl: string;
     watchedDate: string;
@@ -350,6 +357,7 @@ export async function createFilmReview(
       rating: clean.rating,
       reviewText: clean.reviewText,
       posterUrl: clean.posterUrl,
+      posterPublicId: clean.posterPublicId,
       source: clean.source,
       letterboxdUrl: clean.letterboxdUrl,
       watchedDate: clean.watchedDate,
@@ -415,6 +423,7 @@ export async function addTopFilm(
     title: string;
     year: string;
     posterUrl: string;
+    posterPublicId?: string;
     rating: number;
     source: 'manual' | 'letterboxd';
     letterboxdUrl: string;
@@ -430,6 +439,7 @@ export async function addTopFilm(
       title: clean.title,
       year: clean.year,
       posterUrl: clean.posterUrl,
+      posterPublicId: clean.posterPublicId,
       rating: clean.rating,
       source: clean.source,
       letterboxdUrl: clean.letterboxdUrl,

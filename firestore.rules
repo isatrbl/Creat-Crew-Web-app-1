@@ -47,13 +47,14 @@ service cloud.firestore {
     // --- Validation Blueprints ---
     function isValidProfile(data) {
       return data.keys().hasAll(['uid', 'crewId', 'displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'isPublic', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'crewId', 'displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'crewId', 'displayName', 'bio', 'specialty', 'avatarUrl', 'avatarPublicId', 'letterboxdUsername', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.uid)
         && isValidCrewId(data.crewId)
         && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
         && data.bio is string && data.bio.size() <= 300
         && data.specialty is string && data.specialty.size() <= 60
         && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && (!('avatarPublicId' in data) || (data.avatarPublicId is string && data.avatarPublicId.size() <= 255))
         && data.letterboxdUsername is string && data.letterboxdUsername.size() <= 40 && data.letterboxdUsername.matches('^$|^[a-zA-Z0-9_]{1,40}$')
         && data.isPublic is bool && data.isPublic == true
         && data.createdAt is timestamp
@@ -62,11 +63,12 @@ service cloud.firestore {
 
     function isValidTopFilm(data) {
       return data.keys().hasAll(['authorId', 'title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'isPublic', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['authorId', 'title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'title', 'year', 'posterUrl', 'posterPublicId', 'rating', 'source', 'letterboxdUrl', 'rank', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.authorId)
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
         && data.year is string && data.year.size() <= 10
         && data.posterUrl is string && data.posterUrl.size() <= 500
+        && (!('posterPublicId' in data) || (data.posterPublicId is string && data.posterPublicId.size() <= 255))
         && (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 5
         && data.source is string && data.source in ['manual', 'letterboxd']
         && data.letterboxdUrl is string && data.letterboxdUrl.size() <= 500
@@ -96,12 +98,13 @@ service cloud.firestore {
 
     function isValidMeetup(data) {
       return data.keys().hasAll(['authorId', 'authorName', 'title', 'content', 'imageUrl', 'eventDate', 'location', 'isPublic', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['authorId', 'authorName', 'title', 'content', 'imageUrl', 'eventDate', 'location', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'title', 'content', 'imageUrl', 'imagePublicId', 'eventDate', 'location', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.authorId)
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
         && data.title is string && data.title.size() <= 100
         && data.content is string && data.content.size() <= 1500
         && data.imageUrl is string && data.imageUrl.size() <= 500
+        && (!('imagePublicId' in data) || (data.imagePublicId is string && data.imagePublicId.size() <= 255))
         && data.eventDate is string && data.eventDate.size() <= 60
         && data.location is string && data.location.size() <= 120
         && (data.content.size() > 0 || data.imageUrl.size() > 0)
@@ -112,7 +115,7 @@ service cloud.firestore {
 
     function isValidArtwork(data) {
       return data.keys().hasAll(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'title', 'description', 'medium', 'mediaType', 'mediaUrl', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'title', 'description', 'medium', 'mediaType', 'mediaUrl', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'title', 'description', 'medium', 'mediaType', 'mediaUrl', 'mediaPublicId', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.authorId)
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
         && isValidCrewId(data.authorCrewId)
@@ -122,6 +125,7 @@ service cloud.firestore {
         && data.medium is string && data.medium.size() <= 50
         && data.mediaType is string && data.mediaType in ['image', 'video']
         && data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 500
+        && (!('mediaPublicId' in data) || (data.mediaPublicId is string && data.mediaPublicId.size() <= 255))
         && data.likesCount is int && data.likesCount >= 0
         && data.isPublic is bool && data.isPublic == true
         && data.createdAt is timestamp
@@ -138,7 +142,7 @@ service cloud.firestore {
 
     function isValidFilmReview(data) {
       return data.keys().hasAll(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'authorLetterboxd', 'filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'source', 'letterboxdUrl', 'watchedDate', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'authorLetterboxd', 'filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'source', 'letterboxdUrl', 'watchedDate', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorId', 'authorName', 'authorCrewId', 'authorAvatarUrl', 'authorLetterboxd', 'filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'posterPublicId', 'source', 'letterboxdUrl', 'watchedDate', 'likesCount', 'isPublic', 'createdAt', 'updatedAt'])
         && isValidId(data.authorId)
         && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60
         && isValidCrewId(data.authorCrewId)
@@ -149,6 +153,7 @@ service cloud.firestore {
         && (data.rating is int || data.rating is float) && data.rating >= 0 && data.rating <= 5
         && data.reviewText is string && data.reviewText.size() >= 1 && data.reviewText.size() <= 2000
         && data.posterUrl is string && data.posterUrl.size() <= 500
+        && (!('posterPublicId' in data) || (data.posterPublicId is string && data.posterPublicId.size() <= 255))
         && data.source is string && data.source in ['manual', 'letterboxd']
         && data.letterboxdUrl is string && data.letterboxdUrl.size() <= 500
         && data.watchedDate is string && data.watchedDate.size() <= 30
@@ -187,7 +192,7 @@ service cloud.firestore {
             && incoming().crewId == existing().crewId
             && incoming().createdAt == existing().createdAt
             && incoming().updatedAt == request.time
-            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'specialty', 'avatarUrl', 'letterboxdUsername', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'specialty', 'avatarUrl', 'avatarPublicId', 'letterboxdUsername', 'updatedAt'])
           )
         )
       );
@@ -213,7 +218,7 @@ service cloud.firestore {
               && incoming().authorId == existing().authorId
               && incoming().createdAt == existing().createdAt
               && incoming().updatedAt == request.time
-              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'year', 'posterUrl', 'rating', 'source', 'letterboxdUrl', 'rank', 'updatedAt'])
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'year', 'posterUrl', 'posterPublicId', 'rating', 'source', 'letterboxdUrl', 'rank', 'updatedAt'])
             )
           )
         );
@@ -272,7 +277,7 @@ service cloud.firestore {
         && incoming().authorId == existing().authorId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'imageUrl', 'eventDate', 'location', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'imageUrl', 'imagePublicId', 'eventDate', 'location', 'updatedAt'])
       );
       allow delete: if isAdmin() && isValidId(meetupId);
     }
@@ -371,7 +376,7 @@ service cloud.firestore {
             && incoming().likesCount == existing().likesCount
             && incoming().createdAt == existing().createdAt
             && incoming().updatedAt == request.time
-            && incoming().diff(existing()).affectedKeys().hasOnly(['filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'authorName', 'authorAvatarUrl', 'authorLetterboxd', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['filmTitle', 'filmYear', 'rating', 'reviewText', 'posterUrl', 'posterPublicId', 'authorName', 'authorAvatarUrl', 'authorLetterboxd', 'updatedAt'])
           ) ||
           (
             incoming().authorId == existing().authorId
