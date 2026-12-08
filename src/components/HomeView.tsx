@@ -1,4 +1,16 @@
-import { ArrowRight, Calendar, MapPin, PenTool, Plus } from 'lucide-react';
+import { useState } from 'react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Images,
+  MapPin,
+  PenTool,
+  Plus,
+} from 'lucide-react';
 import { HERO_STUDIO_IMAGE } from '../data/archiveShowcase';
 import type { AppView, ArtworkPost, MeetupPost } from '../types';
 import { ArtworkGrid } from './ArtworkGrid';
@@ -26,6 +38,25 @@ export function HomeView({
   onSelectArtwork,
   onSelectAuthor,
 }: HomeViewProps) {
+  const [showOtherMeetups, setShowOtherMeetups] = useState(false);
+  const [activeOtherIndex, setActiveOtherIndex] = useState(0);
+
+  const featuredMeetup = meetups[0] || null;
+  const otherMeetups = meetups.slice(1);
+  const safeOtherIndex =
+    otherMeetups.length > 0 ? Math.min(activeOtherIndex, otherMeetups.length - 1) : 0;
+  const currentOtherMeetup = otherMeetups[safeOtherIndex] || null;
+
+  const handlePrevOther = () => {
+    if (otherMeetups.length <= 1) return;
+    setActiveOtherIndex((prev) => (prev <= 0 ? otherMeetups.length - 1 : prev - 1));
+  };
+
+  const handleNextOther = () => {
+    if (otherMeetups.length <= 1) return;
+    setActiveOtherIndex((prev) => (prev >= otherMeetups.length - 1 ? 0 : prev + 1));
+  };
+
   return (
     <div className="space-y-14 pb-20">
       {/* Borderless Clean Hero Explanation */}
@@ -36,8 +67,8 @@ export function HomeView({
               <h1 className="font-brand text-5xl sm:text-6xl lg:text-7xl font-normal tracking-[0.02em] text-[#221C18] dark:text-[#F4EFE6] leading-[1.02] mb-6">
                 Creat Crew
               </h1>
-              <p className="font-serif italic text-lg sm:text-xl text-[#4B4036] dark:text-[#D5CDC0] leading-relaxed max-w-xl mb-8">
-                Um espaço criado para desenhistas compartilharem estudos em grade, desenharem lado a lado em tempo real e acompanharem os próximos encontros presenciais do coletivo.
+              <p className="font-serif italic text-base sm:text-lg text-[#4B4036] dark:text-[#D5CDC0] leading-relaxed max-w-xl mb-8">
+                Um espaço criado para amantes de arte, seja desenho ou cinema, nos conectamos para compartilhar referencias e fortalecer a cena artistica de Palmas-TO. Acompanhe nossos encontros presenciais, compartilhe seu processo criativo e evolua seu traço aqui na comunidade. Nossos agenda é mensal. Para contato: creatcrew63@gmail.com ou @creat.crew no insta
               </p>
             </div>
 
@@ -98,14 +129,14 @@ export function HomeView({
           )}
         </div>
 
-        <div className="space-y-8">
-          {meetups.map((meetup, index) => {
-            const hasImage = Boolean(meetup.imageUrl);
-            const hasText = Boolean(meetup.title || meetup.content);
+        <div className="space-y-6">
+          {featuredMeetup && (() => {
+            const hasImage = Boolean(featuredMeetup.imageUrl);
+            const hasText = Boolean(featuredMeetup.title || featuredMeetup.content);
 
             return (
               <article
-                key={meetup.id}
+                key={featuredMeetup.id}
                 className="bg-[#FFFDF7] dark:bg-[#181A22] border border-[#2A2018]/10 dark:border-[#F4EFE6]/10 rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(34,28,24,0.04)]"
               >
                 <div
@@ -124,8 +155,8 @@ export function HomeView({
                       }
                     >
                       <img
-                        src={meetup.imageUrl}
-                        alt={meetup.title || 'Encontro de desenho do coletivo Creat Crew'}
+                        src={featuredMeetup.imageUrl}
+                        alt={featuredMeetup.title || 'Encontro de desenho do coletivo Creat Crew'}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -136,49 +167,171 @@ export function HomeView({
                     <div
                       className={`${
                         hasImage ? 'lg:col-span-6' : 'w-full'
-                      } ${index === 0 ? 'bg-white dark:bg-[#14161e]' : ''} p-6 sm:p-10 flex flex-col justify-between gap-6`}
+                      } bg-white dark:bg-[#14161e] p-6 sm:p-10 flex flex-col justify-between gap-6`}
                     >
                       <div>
-                        {(meetup.eventDate || meetup.location) && (
+                        {(featuredMeetup.eventDate || featuredMeetup.location) && (
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#685D53] dark:text-[#A89F93] mb-3">
-                            {meetup.eventDate && (
+                            {featuredMeetup.eventDate && (
                               <span className="inline-flex items-center gap-1.5">
                                 <Calendar className="w-3.5 h-3.5 text-[#D62822] dark:text-[#FF6B63]" />
-                                <span>{meetup.eventDate}</span>
+                                <span>{featuredMeetup.eventDate}</span>
                               </span>
                             )}
-                            {meetup.location && (
+                            {featuredMeetup.location && (
                               <span className="inline-flex items-center gap-1.5">
                                 <MapPin className="w-3.5 h-3.5 text-[#1E3A8A] dark:text-[#7AA2FF]" />
-                                <span>{meetup.location}</span>
+                                <span>{featuredMeetup.location}</span>
                               </span>
                             )}
                           </div>
                         )}
 
-                        {meetup.title && (
+                        {featuredMeetup.title && (
                           <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#221C18] dark:text-[#F4EFE6] leading-snug mb-3">
-                            {meetup.title}
+                            {featuredMeetup.title}
                           </h3>
                         )}
 
-                        {meetup.content && (
+                        {featuredMeetup.content && (
                           <p className="text-sm sm:text-base text-[#4B4036] dark:text-[#D5CDC0] leading-relaxed whitespace-pre-line">
-                            {meetup.content}
+                            {featuredMeetup.content}
                           </p>
                         )}
                       </div>
 
                       <div className="pt-4 border-t border-[#2A2018]/10 dark:border-[#F4EFE6]/10 flex items-center justify-between text-xs text-[#685D53] dark:text-[#A89F93]">
-                        <span>Publicado por {meetup.authorName}</span>
-                        {meetup.isArchiveFallback && <span>Exemplo do coletivo</span>}
+                        <span>Publicado por {featuredMeetup.authorName}</span>
+                        {featuredMeetup.isArchiveFallback && <span>Exemplo do coletivo</span>}
                       </div>
                     </div>
                   )}
                 </div>
               </article>
             );
-          })}
+          })()}
+
+          {otherMeetups.length > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowOtherMeetups((prev) => !prev)}
+                aria-expanded={showOtherMeetups}
+                className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-3 px-5 py-3 rounded-xl border border-[#2A2018]/15 dark:border-[#F4EFE6]/15 bg-white dark:bg-[#181A22] text-sm font-semibold text-[#221C18] dark:text-[#F4EFE6] hover:border-[#1E3A8A] dark:hover:border-[#7AA2FF] transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Images className="w-4 h-4 text-[#1E3A8A] dark:text-[#7AA2FF]" />
+                  <span>Outros encontros ({otherMeetups.length})</span>
+                </span>
+                {showOtherMeetups ? (
+                  <ChevronUp className="w-4 h-4 text-[#685D53] dark:text-[#A89F93]" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#685D53] dark:text-[#A89F93]" />
+                )}
+              </button>
+
+              {showOtherMeetups && currentOtherMeetup && (
+                <div className="mt-4 bg-white dark:bg-[#14161e] border border-[#2A2018]/10 dark:border-[#F4EFE6]/10 rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(34,28,24,0.04)]">
+                  <div className="relative bg-[#EDE4D3] dark:bg-[#20232E]">
+                    {currentOtherMeetup.imageUrl ? (
+                      <div className="w-full aspect-[4/3] sm:aspect-[16/9] max-h-[500px] flex items-center justify-center overflow-hidden">
+                        <img
+                          src={currentOtherMeetup.imageUrl}
+                          alt={currentOtherMeetup.title || `Registro de encontro ${safeOtherIndex + 1}`}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-full py-12 px-6 text-center text-sm text-[#685D53] dark:text-[#A89F93]">
+                        Registro sem imagem
+                      </div>
+                    )}
+
+                    {otherMeetups.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrevOther}
+                          aria-label="Encontro anterior"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 dark:bg-[#14161e]/90 border border-[#2A2018]/15 dark:border-[#F4EFE6]/15 text-[#221C18] dark:text-[#F4EFE6] flex items-center justify-center shadow-sm hover:bg-white dark:hover:bg-[#1E202B] transition-colors"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleNextOther}
+                          aria-label="Próximo encontro"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 dark:bg-[#14161e]/90 border border-[#2A2018]/15 dark:border-[#F4EFE6]/15 text-[#221C18] dark:text-[#F4EFE6] flex items-center justify-center shadow-sm hover:bg-white dark:hover:bg-[#1E202B] transition-colors"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="p-5 sm:p-7 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#685D53] dark:text-[#A89F93]">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {currentOtherMeetup.eventDate && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-[#D62822] dark:text-[#FF6B63]" />
+                            <span>{currentOtherMeetup.eventDate}</span>
+                          </span>
+                        )}
+                        {currentOtherMeetup.location && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#1E3A8A] dark:text-[#7AA2FF]" />
+                            <span>{currentOtherMeetup.location}</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-mono tabular-nums">
+                        {safeOtherIndex + 1} / {otherMeetups.length}
+                      </span>
+                    </div>
+
+                    {(currentOtherMeetup.title || currentOtherMeetup.content) && (
+                      <div>
+                        {currentOtherMeetup.title && (
+                          <h3 className="font-serif text-xl sm:text-2xl font-semibold text-[#221C18] dark:text-[#F4EFE6] leading-snug mb-2">
+                            {currentOtherMeetup.title}
+                          </h3>
+                        )}
+                        {currentOtherMeetup.content && (
+                          <p className="text-sm text-[#4B4036] dark:text-[#D5CDC0] leading-relaxed whitespace-pre-line">
+                            {currentOtherMeetup.content}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="pt-3 border-t border-[#2A2018]/10 dark:border-[#F4EFE6]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#685D53] dark:text-[#A89F93]">
+                      <span>Publicado por {currentOtherMeetup.authorName}</span>
+
+                      {otherMeetups.length > 1 && (
+                        <div className="flex items-center gap-1.5">
+                          {otherMeetups.map((item, idx) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setActiveOtherIndex(idx)}
+                              aria-label={`Ver encontro ${idx + 1}`}
+                              className={`h-2 rounded-full transition-all ${
+                                idx === safeOtherIndex
+                                  ? 'w-6 bg-[#1E3A8A] dark:bg-[#7AA2FF]'
+                                  : 'w-2 bg-[#2A2018]/20 dark:bg-[#F4EFE6]/20 hover:bg-[#2A2018]/40 dark:hover:bg-[#F4EFE6]/40'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

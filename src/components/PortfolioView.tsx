@@ -55,7 +55,7 @@ export function PortfolioView({
             Portfólio do Coletivo
           </h1>
           <p className="text-sm text-[#685D53] dark:text-[#A89F93] mt-1">
-            Explore desenhos, estudos e vídeos curtos de processo em grade.
+            Explore desenhos, estudos e vídeos curtos.
           </p>
         </div>
 
